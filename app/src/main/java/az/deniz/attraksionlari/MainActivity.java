@@ -25,8 +25,8 @@ public class MainActivity extends Activity {
     private Store store;
     private SharedPreferences prefs;
     private LinearLayout root, cards, history;
-    private final String[] names = {"Skuter", "Kater", "Döşək", "Banana"};
-    private final int[] defaultPrices = {30, 100, 15, 0};
+    private final String[] names = {"Döşəmə", "Dəniz bananı", "Hidrosikl", "Kater – 15 dəqiqə"};
+    private final int[] defaultPrices = {15, 10, 30, 100};
     private int[] prices = new int[4];
 
     @Override public void onCreate(Bundle state) {
@@ -89,12 +89,12 @@ public class MainActivity extends Activity {
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(20), dp(18), dp(24)); root.setBackgroundColor(0xfff3f7fb);
+        root.setPadding(dp(18), dp(20), dp(18), dp(24)); root.setBackgroundColor(0xffdce8ed);
         scroll.addView(root); setContentView(scroll);
         root.addView(text("DENİZ ATTRAKSİONLARI",23,true));
         TextView sub=text("İnternetsiz satış qeydiyyatı",14,false); sub.setPadding(0,dp(5),0,dp(8)); root.addView(sub);
         Button change=new Button(this); change.setText("PIN kodunu dəyiş"); change.setOnClickListener(v -> showPinScreen(true)); root.addView(change);
-        TextView section=text("Attraksionlar",19,true); section.setPadding(0,dp(12),0,dp(6)); root.addView(section);
+        TextView section=text("Attraksion seçin",19,true); section.setPadding(0,dp(12),0,dp(6)); root.addView(section);
         cards = new LinearLayout(this); cards.setOrientation(LinearLayout.VERTICAL); root.addView(cards);
         TextView h=text("Satış tarixçəsi",19,true); h.setPadding(0,dp(22),0,dp(8)); root.addView(h);
         history=new LinearLayout(this); history.setOrientation(LinearLayout.VERTICAL); root.addView(history);
@@ -105,12 +105,12 @@ public class MainActivity extends Activity {
         for (int i=0;i<names.length;i++) {
             final int index=i;
             LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(14),dp(12),dp(14),dp(12)); card.setBackgroundColor(0xffffffff);
+            card.setPadding(dp(18),dp(16),dp(18),dp(16)); card.setBackgroundColor(0xfff3f8fa);
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2); cp.bottomMargin=dp(10); cards.addView(card,cp);
             card.addView(text(names[i],18,true));
             TextView price=text(prices[i]>0?prices[i]+" AZN":"Qiyməti daxil edin",15,false); price.setPadding(0,dp(5),0,dp(4)); card.addView(price);
-            Button add=new Button(this); add.setText("Satış əlavə et"); add.setOnClickListener(v -> sale(index)); card.addView(add);
-            Button edit=new Button(this); edit.setText("Qiyməti dəyiş"); edit.setOnClickListener(v -> editPrice(index)); card.addView(edit);
+            Button add=new Button(this); add.setText("Satış pəncərəsini aç"); add.setOnClickListener(v -> sale(index)); card.addView(add);
+            Button edit=new Button(this); edit.setText("Qiyməti dəyiş (admin)"); edit.setOnClickListener(v -> editPrice(index)); card.addView(edit);
         }
         history.removeAllViews();
         Cursor c=store.db().rawQuery("SELECT attraction, amount, created_at FROM sales ORDER BY id DESC LIMIT 100",null);
