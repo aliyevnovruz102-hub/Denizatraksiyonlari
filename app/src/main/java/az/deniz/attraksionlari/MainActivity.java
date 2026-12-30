@@ -20,6 +20,8 @@ public class MainActivity extends Activity {
     private Store store;
     private LinearLayout root, history;
     private boolean dayOpen;
+    private final android.os.Handler historyTimerHandler=new android.os.Handler();
+    private Runnable historyTimerTask;
     private final String[] names={"Döşəmə","Dəniz bananı","Hidrosikl","Kater – 15 dəqiqə"};
     private final String[] icons={"🛟","🍌","🚤","🛥️"};
     private final int[] defaults={15,10,30,100};
@@ -211,13 +213,13 @@ public class MainActivity extends Activity {
             }catch(Exception ex){Toast.makeText(this,"Məbləği düzgün daxil edin",Toast.LENGTH_SHORT).show();}
         }).show();
     }
-    private void startSale(long id){ContentValues cv=new ContentValues();cv.put("started_at",stamp());cv.put("status","running");store.getWritableDatabase().update("sales",cv,"id=?",new String[]{String.valueOf(id)});refreshHistory();}
+    private void startSale(long id){ContentValues cv=new ContentValues();cv.put("started_at",new SimpleDateFormat("dd.MM.yyyy HH:mm:ss",Locale.getDefault()).format(new Date()));cv.put("status","running");store.getWritableDatabase().update("sales",cv,"id=?",new String[]{String.valueOf(id)});refreshHistory();}
     private void stopSale(long id,String startedAt){
-        long seconds=0;try{java.text.SimpleDateFormat f=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault());seconds=Math.max(0,(System.currentTimeMillis()-f.parse(startedAt).getTime())/1000);}catch(Exception ignored){}
-        ContentValues cv=new ContentValues();cv.put("ended_at",stamp());cv.put("status","finished");cv.put("duration_seconds",seconds);store.getWritableDatabase().update("sales",cv,"id=?",new String[]{String.valueOf(id)});refreshHistory();
+        long seconds=0;try{java.text.SimpleDateFormat f=new SimpleDateFormat("dd.MM.yyyy HH:mm:ss",Locale.getDefault());seconds=Math.max(0,(System.currentTimeMillis()-f.parse(startedAt).getTime())/1000);}catch(Exception ignored){}
+        ContentValues cv=new ContentValues();cv.put("ended_at",new SimpleDateFormat("dd.MM.yyyy HH:mm:ss",Locale.getDefault()).format(new Date()));cv.put("status","finished");cv.put("duration_seconds",seconds);store.getWritableDatabase().update("sales",cv,"id=?",new String[]{String.valueOf(id)});refreshHistory();
     }
     private void refreshHistory(){
-        if(history==null)return;history.removeAllViews();Cursor cur=null;
+        if(history==null)return;if(historyTimerTask!=null)historyTimerHandler.removeCallbacks(historyTimerTask);history.removeAllViews();Cursor cur=null;
         try{cur=store.getReadableDatabase().rawQuery("SELECT id,attraction,amount,created_at,started_at,ended_at,status FROM sales ORDER BY id DESC LIMIT 30",null);
             if(!cur.moveToFirst()){history.addView(text("Hələ satış qeydə alınmayıb.",14,Color.WHITE,false));return;}
             do{long id=cur.getLong(0);String started=cur.getString(4),status=cur.getString(6);boolean finished="finished".equals(status);
@@ -227,6 +229,7 @@ public class MainActivity extends Activity {
                 details.addView(text("Ödəniş: "+cur.getString(3),12,0xff41637a,false));
                 details.addView(text("START: "+(started==null?"—":started),12,0xff41637a,false));
                 String ended=cur.getString(5);details.addView(text("STOP: "+(ended==null?"—":ended),12,0xff41637a,false));
+                if("running".equals(status)){TextView elapsed=text("İstifadə vaxtı: 00:00",13,0xff075c9e,true);details.addView(elapsed);final String startValue=started;historyTimerTask=new Runnable(){public void run(){try{SimpleDateFormat f=new SimpleDateFormat("dd.MM.yyyy HH:mm:ss",Locale.getDefault());long sec=Math.max(0,(System.currentTimeMillis()-f.parse(startValue).getTime())/1000);elapsed.setText(String.format(Locale.US,"İstifadə vaxtı: %02d dəq %02d san",sec/60,sec%60));historyTimerHandler.postDelayed(this,1000);}catch(Exception e){elapsed.setText("İstifadə vaxtı hesablanmadı");}}};historyTimerHandler.post(historyTimerTask);}
                 row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
                 if("pending".equals(status)){Button start=button("▶ START",true);row.addView(start);start.setOnClickListener(v->startSale(id));}
                 else if("running".equals(status)){Button stop=button("■ STOP",false);row.addView(stop);stop.setOnClickListener(v->stopSale(id,started));}
