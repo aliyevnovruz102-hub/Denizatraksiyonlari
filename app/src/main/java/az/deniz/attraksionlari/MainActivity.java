@@ -47,11 +47,13 @@ public class MainActivity extends Activity {
  String[][] navs={{"Yeni satış","Satış tarixçəsi","Günlük / Aylıq hesabat","Bağlanmış günlər","Xərclər"},{"Attraksion əlavə et","Admin idarəetməsi"}};
  for(String[] row:navs){LinearLayout line=new LinearLayout(this);line.setOrientation(0);nav.addView(line);for(String item:row){Button b=button(item,item.equals("Yeni satış"));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(43));bp.setMargins(0,dp(3),dp(7),dp(5));line.addView(b,bp);b.setOnClickListener(v->navAction(item));}}
  TextView heading=label("⚑  Attraksion seçin",20,Color.WHITE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,dp(14),0,dp(10));root.addView(heading,hp);
- GridLayout grid=new GridLayout(this);grid.setColumnCount(2);root.addView(grid);
- for(int i=0;i<4;i++){final int k=i;LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(14),dp(14),dp(14),dp(12));card.setBackground(bg(0xffedf6fa,22,0xffd9eaf2));GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=0;gp.height=dp(178);gp.columnSpec=GridLayout.spec(i%2,1f);gp.setMargins(dp(3),dp(4),dp(7),dp(8));grid.addView(card,gp);
- TextView emoji=label(icons[i],25,0xff18364e,true);emoji.setGravity(Gravity.CENTER);emoji.setBackground(bg(0xffd8edf3,12,0));card.addView(emoji,new LinearLayout.LayoutParams(dp(48),dp(45)));
- card.addView(label(names[i],17,0xff173b55,true));TextView price=label(String.format(Locale.US,"%.2f AZN",prices[i])+details[i].substring(details[i].indexOf("·")),13,0xff557286,false);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.topMargin=dp(5);card.addView(price,pp);
- Button sell=button("Satış pəncərəsini aç  ↗",false);sell.setTextColor(0xff08769a);card.addView(sell,new LinearLayout.LayoutParams(-1,dp(40)));sell.setOnClickListener(v->{if(dayOpen)sale(k);else Toast.makeText(this,"Əvvəlcə günü açın",0).show();});card.setOnClickListener(v->{if(dayOpen)sale(k);else Toast.makeText(this,"Əvvəlcə günü açın",0).show();});
+ LinearLayout grid=new LinearLayout(this);grid.setOrientation(1);root.addView(grid);
+ for(int row=0;row<2;row++){LinearLayout line=new LinearLayout(this);line.setOrientation(0);grid.addView(line,new LinearLayout.LayoutParams(-1,-2));
+  for(int col=0;col<2;col++){final int k=row*2+col;LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(14),dp(14),dp(14),dp(12));card.setBackground(bg(0xffedf6fa,22,0xffd9eaf2));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(178),1f);gp.setMargins(dp(3),dp(4),dp(7),dp(8));line.addView(card,gp);
+   TextView emoji=label(icons[k],25,0xff18364e,true);emoji.setGravity(Gravity.CENTER);emoji.setBackground(bg(0xffd8edf3,12,0));card.addView(emoji,new LinearLayout.LayoutParams(dp(48),dp(45)));
+   card.addView(label(names[k],17,0xff173b55,true));TextView price=label(String.format(Locale.US,"%.2f AZN",prices[k])+details[k].substring(details[k].indexOf("·")),13,0xff557286,false);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.topMargin=dp(5);card.addView(price,pp);
+   Button sell=button("Satış pəncərəsini aç  ↗",false);sell.setTextColor(0xff08769a);card.addView(sell,new LinearLayout.LayoutParams(-1,dp(40)));sell.setOnClickListener(v->{if(dayOpen)sale(k);else Toast.makeText(this,"Əvvəlcə günü açın",0).show();});card.setOnClickListener(v->{if(dayOpen)sale(k);else Toast.makeText(this,"Əvvəlcə günü açın",0).show();});
+  }
  }
  TextView hist=label("Satış tarixçəsi",19,Color.WHITE,true);LinearLayout.LayoutParams hh=new LinearLayout.LayoutParams(-1,-2);hh.setMargins(0,dp(18),0,dp(8));root.addView(hist,hh);history=new LinearLayout(this);history.setOrientation(1);root.addView(history);refreshHistory();
  }
