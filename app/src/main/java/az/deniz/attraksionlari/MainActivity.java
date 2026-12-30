@@ -202,48 +202,43 @@ public class MainActivity extends Activity {
     private void openSale(int index){
         if(!dayOpen){Toast.makeText(this,"Əvvəlcə günü açın",Toast.LENGTH_SHORT).show();return;}
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(8),dp(8),dp(8),dp(4));
-        EditText amount=new EditText(this);amount.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        amount.setHint("Ödəniş (AZN)");amount.setText(String.valueOf(prices[index]));form.addView(amount);
+        EditText amount=new EditText(this);amount.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);amount.setHint("Ödəniş (AZN)");amount.setText(String.valueOf(prices[index]));form.addView(amount);
         EditText note=new EditText(this);note.setHint("Qeyd");form.addView(note);
-        TextView timer=text("00:00",30,0xff173b55,true);timer.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(12);form.addView(timer,tp);
-        LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);form.addView(controls);
-        Button start=button("▶ START",true), stop=button("■ STOP",false);controls.addView(start,new LinearLayout.LayoutParams(0,dp(48),1));controls.addView(stop,new LinearLayout.LayoutParams(0,dp(48),1));
-        stop.setEnabled(false);
-        final long[] started={0}, stopped={0};final boolean[] running={false}, saved={false};
-        final android.os.Handler handler=new android.os.Handler();
-        final Runnable[] tick=new Runnable[1];
-        tick[0]=()->{if(running[0]){long sec=(System.currentTimeMillis()-started[0])/1000;timer.setText(String.format(Locale.US,"%02d:%02d",sec/60,sec%60));handler.postDelayed(tick[0],500);}};
-        start.setOnClickListener(v->{if(running[0])return;started[0]=System.currentTimeMillis();running[0]=true;start.setEnabled(false);stop.setEnabled(true);handler.post(tick[0]);});
-        stop.setOnClickListener(v->{if(!running[0])return;stopped[0]=System.currentTimeMillis();running[0]=false;handler.removeCallbacks(tick[0]);long sec=(stopped[0]-started[0])/1000;timer.setText(String.format(Locale.US,"%02d:%02d",sec/60,sec%60));stop.setEnabled(false);});
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(names[index]+" — satış")
-            .setView(form).setNegativeButton("Ləğv et",(d,w)->handler.removeCallbacks(tick[0]))
-            .setPositiveButton("Satışı yadda saxla",null).create();
-        dialog.setOnShowListener(v->{dialog.getButton(-1).setOnClickListener(b->{
-            try{double value=Double.parseDouble(amount.getText().toString().replace(',','.'));if(value<=0||started[0]==0||running[0])throw new Exception();
-                if(stopped[0]==0)stopped[0]=System.currentTimeMillis();
-                ContentValues cv=new ContentValues();cv.put("attraction",names[index]);cv.put("amount",value);
-                cv.put("created_at",new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date(started[0])));
-                cv.put("note",note.getText().toString());cv.put("ended_at",new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date(stopped[0])));
-                cv.put("status","finished");cv.put("duration_seconds",(stopped[0]-started[0])/1000);
-                store.getWritableDatabase().insertOrThrow("sales",null,cv);handler.removeCallbacks(tick[0]);dialog.dismiss();refreshHistory();
-            }catch(Exception ex){Toast.makeText(this,"Əvvəl START, sonra STOP basın və məbləği yoxlayın",Toast.LENGTH_LONG).show();}
-        });});dialog.show();
+        new AlertDialog.Builder(this).setTitle(names[index]+" — ödəniş").setView(form).setNegativeButton("Ləğv et",null).setPositiveButton("Ödənişi yadda saxla",(d,w)->{
+            try{double value=Double.parseDouble(amount.getText().toString().replace(',','.'));if(value<=0)throw new Exception();
+                ContentValues cv=new ContentValues();cv.put("attraction",names[index]);cv.put("amount",value);cv.put("created_at",stamp());cv.put("note",note.getText().toString());cv.put("status","pending");
+                store.getWritableDatabase().insertOrThrow("sales",null,cv);refreshHistory();
+            }catch(Exception ex){Toast.makeText(this,"Məbləği düzgün daxil edin",Toast.LENGTH_SHORT).show();}
+        }).show();
+    }
+    private void startSale(long id){ContentValues cv=new ContentValues();cv.put("started_at",stamp());cv.put("status","running");store.getWritableDatabase().update("sales",cv,"id=?",new String[]{String.valueOf(id)});refreshHistory();}
+    private void stopSale(long id,String startedAt){
+        long seconds=0;try{java.text.SimpleDateFormat f=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault());seconds=Math.max(0,(System.currentTimeMillis()-f.parse(startedAt).getTime())/1000);}catch(Exception ignored){}
+        ContentValues cv=new ContentValues();cv.put("ended_at",stamp());cv.put("status","finished");cv.put("duration_seconds",seconds);store.getWritableDatabase().update("sales",cv,"id=?",new String[]{String.valueOf(id)});refreshHistory();
     }
     private void refreshHistory(){
         if(history==null)return;history.removeAllViews();Cursor cur=null;
-        try{cur=store.getReadableDatabase().rawQuery("SELECT attraction,amount,created_at,ended_at,status FROM sales ORDER BY id DESC LIMIT 30",null);
+        try{cur=store.getReadableDatabase().rawQuery("SELECT id,attraction,amount,created_at,started_at,ended_at,status FROM sales ORDER BY id DESC LIMIT 30",null);
             if(!cur.moveToFirst()){history.addView(text("Hələ satış qeydə alınmayıb.",14,Color.WHITE,false));return;}
-            do{TextView item=text(cur.getString(0)+" — "+cur.getDouble(1)+" AZN\n"+cur.getString(2),14,0xff173b55,false);
-                item.setPadding(dp(12),dp(10),dp(12),dp(10));item.setBackground(shape("finished".equals(cur.getString(4))?0xffd8f3dc:0xffedf6fc,12,0));
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);history.addView(item,p);
+            do{long id=cur.getLong(0);String started=cur.getString(4),status=cur.getString(6);boolean finished="finished".equals(status);
+                LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(8),dp(8),dp(8));row.setBackground(shape(finished?0xffd8f3dc:0xffedf6fc,12,0));
+                LinearLayout details=new LinearLayout(this);details.setOrientation(LinearLayout.VERTICAL);
+                details.addView(text(cur.getString(1)+" — "+cur.getDouble(2)+" AZN",14,0xff173b55,true));
+                details.addView(text("Ödəniş: "+cur.getString(3),12,0xff41637a,false));
+                details.addView(text("START: "+(started==null?"—":started),12,0xff41637a,false));
+                String ended=cur.getString(5);details.addView(text("STOP: "+(ended==null?"—":ended),12,0xff41637a,false));
+                row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+                if("pending".equals(status)){Button start=button("▶ START",true);row.addView(start);start.setOnClickListener(v->startSale(id));}
+                else if("running".equals(status)){Button stop=button("■ STOP",false);row.addView(stop);stop.setOnClickListener(v->stopSale(id,started));}
+                else if(finished)row.addView(text("Tamamlandı",12,0xff18743a,true));
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);history.addView(row,p);
             }while(cur.moveToNext());
-        }catch(Exception ex){history.addView(text("Satış tarixçəsi açıla bilmədi.",14,Color.WHITE,false));}
+        }catch(Exception ex){history.addView(text("Satış tarixçəsi açıla bilmədi: "+ex.getMessage(),14,Color.WHITE,false));}
         finally{if(cur!=null)cur.close();}
     }
     private static class Store extends SQLiteOpenHelper{
-        Store(Context c){super(c,"deniz_local.db",null,4);}
-        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT, ended_at TEXT, status TEXT, duration_seconds INTEGER DEFAULT 0)");createExtra(db);}
+        Store(Context c){super(c,"deniz_local.db",null,5);}
+        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT, ended_at TEXT, status TEXT, duration_seconds INTEGER DEFAULT 0, started_at TEXT)");createExtra(db);}
         private void createExtra(SQLiteDatabase db){db.execSQL("CREATE TABLE IF NOT EXISTS workers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,login TEXT NOT NULL UNIQUE,pin TEXT NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY AUTOINCREMENT,amount REAL NOT NULL,note TEXT,created_at TEXT NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS closed_days(id INTEGER PRIMARY KEY AUTOINCREMENT,day TEXT NOT NULL,total REAL NOT NULL,actual REAL NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS attractions(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,price REAL NOT NULL)");}
         public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){
             if(oldVersion<2)db.execSQL("ALTER TABLE sales RENAME TO sales_old");
