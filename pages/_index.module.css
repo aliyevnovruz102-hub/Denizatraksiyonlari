@@ -1,0 +1,48 @@
+.page{position:relative;isolation:isolate;max-width:760px;margin:0 auto;padding:22px 16px 48px;color:var(--foreground);min-height:100vh}.page::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(4,24,42,.34),rgba(4,24,42,.48)),var(--app-seaside-background,none);background-size:cover;background-position:center;background-repeat:no-repeat}
+.loading{padding:40px;text-align:center}
+.header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.header h1{font-size:24px;margin:0 0 4px;font-family:var(--font-family-heading);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.header p{margin:0;color:rgba(255,255,255,.88);font-size:14px}
+.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+.card{background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(7px)}
+.card h2{font-size:19px;margin:0 0 6px}
+.card label{font-size:14px;font-weight:600;margin-top:4px}
+.total{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-top:1px solid var(--border);margin-top:8px}
+.total strong{font-size:25px;font-variant-numeric:tabular-nums}
+.submit{width:100%;min-height:48px}
+.note,.empty{font-size:13px;color:var(--muted-foreground);margin:2px 0}
+.list{display:flex;flex-direction:column}
+.sale{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.sale:last-child{border-bottom:0}
+.sale small{display:block;color:var(--muted-foreground);margin-top:5px;font-size:12px}
+.sale b{white-space:nowrap}
+.saleActions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.error{color:var(--error);font-size:13px}
+.adminRow{display:grid;gap:7px;padding:10px 0;border-bottom:1px solid var(--border)}
+.priceEdit{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.subheading{margin-top:18px!important;padding-top:18px;border-top:1px solid var(--border)}
+.success{color:var(--success);font-size:13px}
+.reportGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.reportGrid>div{background:var(--muted);border-radius:var(--radius-md);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.reportGrid small{font-size:12px;color:var(--muted-foreground)}
+.reportGrid strong{font-size:17px;overflow-wrap:anywhere}
+.workday{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:var(--radius-lg);border:1px solid rgba(255,255,255,.25);background:rgba(5,30,48,.72);color:#fff;backdrop-filter:blur(8px)}
+.workday strong{display:block;font-size:15px}
+.workday small{display:block;margin-top:4px;color:rgba(255,255,255,.78);font-size:12px}
+.workdayActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.workdayActions input{max-width:190px;background:#fff;color:#17212b}
+.dayArchive{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--border)}
+.dayArchive>small{color:var(--muted-foreground);font-size:12px}
+.attractionSection{position:relative;z-index:1;width:100%;margin:6px 0 14px}
+.attractionHeading{margin:0 0 8px;color:#fff;font-size:16px;font-weight:700;text-shadow:0 1px 5px rgba(0,0,0,.4)}
+.attractionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:0}
+.attractionCard{appearance:none;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:172px;padding:17px;border:1px solid rgba(255,255,255,.48);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(231,243,248,.94));color:#123149;box-shadow:0 12px 28px rgba(3,24,39,.14);cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.attractionCard:active{transform:scale(.985)}
+.attractionCardActive{border:2px solid #167aa0;box-shadow:0 0 0 3px rgba(22,122,160,.17),0 12px 28px rgba(3,24,39,.16);padding:16px}
+.attractionIcon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#dceef3;font-size:27px}
+.attractionIconImage{display:block;width:100%;height:100%;object-fit:contain;border-radius:12px}
+.attractionCard strong{font-size:16px;line-height:1.25}
+.attractionCard small{font-size:12px;color:#486273}
+.cardAction{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:8px;border-top:1px solid rgba(18,49,73,.12);font-size:12px;font-weight:700;color:#176b8b}
+@media(max-width:520px){.workday{align-items:stretch}.workdayActions{width:100%}.workdayActions input{max-width:none;flex:1;min-width:130px}.reportGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+   48
