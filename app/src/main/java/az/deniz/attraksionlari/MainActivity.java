@@ -160,8 +160,8 @@ public class MainActivity extends Activity {
         }).show();
     }
     private void showAdmin(){
-        String[] a={"Attraksion qiymətləri","İşçi yarat","PIN dəyiş","Xərclər","Hesabatlar","Bağlanmış günlər"};
-        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:addWorker();break;case 2:changePin();break;case 3:showExpenses();break;case 4:showReports();break;case 5:showClosedDays();break;}}).show();
+        String[] a={"Attraksion qiymətləri","PIN dəyiş","Xərclər","Hesabatlar","Bağlanmış günlər"};
+        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:showReports();break;case 4:showClosedDays();break;}}).show();
     }
     private void editPrices(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText[] f=new EditText[4];
