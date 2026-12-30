@@ -36,7 +36,9 @@ public class MainActivity extends Activity {
         dayOpen=prefs.getBoolean("day_open",false);
         for(int i=0;i<4;i++) prices[i]=prefs.getInt("price_"+i,defaults[i]);
         if(!prefs.getBoolean("pin_initialized",false))
-            prefs.edit().putString("pin","0969").putBoolean("pin_initialized",true).apply();
+            prefs.edit().putString("pin","6705").putBoolean("pin_initialized",true).apply();
+        if(!prefs.getBoolean("admin_pin_6705_applied",false))
+            prefs.edit().putString("pin","6705").putBoolean("admin_pin_6705_applied",true).apply();
         showPin();
     }
 
@@ -162,8 +164,8 @@ public class MainActivity extends Activity {
         }).show();
     }
     private void showAdmin(){
-        String[] a={"Attraksion qiymətləri","PIN dəyiş","Xərclər","Hesabatlar","Bağlanmış günlər"};
-        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:showReports();break;case 4:showClosedDays();break;}}).show();
+        String[] a={"Attraksion qiymətləri","PIN dəyiş","Xərclər","Səhv xərci sil","Hesabatlar","Bağlanmış günlər"};
+        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:deleteExpense();break;case 4:showReports();break;case 5:showClosedDays();break;}}).show();
     }
     private void editPrices(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText[] f=new EditText[4];
@@ -182,6 +184,21 @@ public class MainActivity extends Activity {
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText a=new EditText(this);a.setHint("Məbləğ AZN");a.setInputType(8194);box.addView(a);EditText note=new EditText(this);note.setHint("Xərcin izahı");box.addView(note);
         Cursor c=store.getReadableDatabase().rawQuery("SELECT amount,note,created_at FROM expenses ORDER BY id DESC LIMIT 15",null);try{while(c.moveToNext())box.addView(text(c.getDouble(0)+" AZN · "+c.getString(1)+" · "+c.getString(2),13,0xff173b55,false));}finally{c.close();}
         new AlertDialog.Builder(this).setTitle("Xərclər").setView(box).setNegativeButton("Bağla",null).setPositiveButton("Xərc əlavə et",(d,w)->{try{double v=Double.parseDouble(a.getText().toString().replace(',','.'));if(v<=0)throw new Exception();ContentValues cv=new ContentValues();cv.put("amount",v);cv.put("note",note.getText().toString());cv.put("created_at",stamp());store.getWritableDatabase().insertOrThrow("expenses",null,cv);Toast.makeText(this,"Xərc saxlandı",0).show();}catch(Exception e){Toast.makeText(this,"Məbləği yoxlayın",0).show();}}).show();
+    }
+    private void deleteExpense(){
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT id,amount,note,created_at FROM expenses ORDER BY id DESC",null);
+        java.util.ArrayList<Long> ids=new java.util.ArrayList<>();
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        try{while(c.moveToNext()){ids.add(c.getLong(0));labels.add(c.getDouble(1)+" AZN · "+c.getString(2)+" · "+c.getString(3));}}finally{c.close();}
+        if(ids.isEmpty()){new AlertDialog.Builder(this).setTitle("Xərci sil").setMessage("Saxlanmış xərc yoxdur.").setPositiveButton("Bağla",null).show();return;}
+        new AlertDialog.Builder(this).setTitle("Silinəcək səhv xərci seçin").setItems(labels.toArray(new String[0]),(dialog,which)->{
+            long id=ids.get(which);
+            new AlertDialog.Builder(this).setTitle("Xərci silmək?")
+                .setMessage("Yalnız seçilmiş xərc silinəcək. Bu əməliyyat geri qaytarılmır.")
+                .setNegativeButton("Ləğv et",null)
+                .setPositiveButton("Sil",(d,w)->{store.getWritableDatabase().delete("expenses","id=?",new String[]{String.valueOf(id)});Toast.makeText(this,"Xərc silindi",Toast.LENGTH_SHORT).show();})
+                .show();
+        }).show();
     }
     private String stamp(){return new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());}
     private void showReports(){
