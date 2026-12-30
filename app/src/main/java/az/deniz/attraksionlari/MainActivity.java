@@ -247,8 +247,9 @@ public class MainActivity extends Activity {
         private void createExtra(SQLiteDatabase db){db.execSQL("CREATE TABLE IF NOT EXISTS workers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,login TEXT NOT NULL UNIQUE,pin TEXT NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY AUTOINCREMENT,amount REAL NOT NULL,note TEXT,created_at TEXT NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS closed_days(id INTEGER PRIMARY KEY AUTOINCREMENT,day TEXT NOT NULL,total REAL NOT NULL,actual REAL NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS attractions(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,price REAL NOT NULL)");}
         public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){
             if(oldVersion<2)db.execSQL("ALTER TABLE sales RENAME TO sales_old");
-            db.execSQL("CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT, ended_at TEXT, status TEXT, duration_seconds INTEGER DEFAULT 0)");
             if(oldVersion<2){db.execSQL("INSERT INTO sales(id,attraction,amount,created_at,note) SELECT id,attraction,amount,created_at,note FROM sales_old");db.execSQL("DROP TABLE sales_old");}
+            if(oldVersion>=2 && oldVersion<4){db.execSQL("ALTER TABLE sales ADD COLUMN ended_at TEXT");db.execSQL("ALTER TABLE sales ADD COLUMN status TEXT DEFAULT 'finished'");db.execSQL("ALTER TABLE sales ADD COLUMN duration_seconds INTEGER DEFAULT 0");}
             createExtra(db);
         }
     }
