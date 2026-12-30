@@ -71,7 +71,11 @@ public class MainActivity extends Activity {
         Button enter=button("Daxil ol",true);page.addView(enter,new LinearLayout.LayoutParams(-1,dp(52)));
         enter.setOnClickListener(v->{
             String saved=prefs.getString("pin","0969");
-            if(pin.getText().toString().equals(saved)){showHome();}
+            if(pin.getText().toString().equals(saved)){try{showHome();}catch(RuntimeException e){
+                new AlertDialog.Builder(this).setTitle("Əsas səhifə xətası")
+                    .setMessage(e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()))
+                    .setPositiveButton("Bağla",null).show();
+            }}
             else Toast.makeText(this,"PIN kodu yanlışdır",Toast.LENGTH_SHORT).show();
         });
         setContentView(page);
