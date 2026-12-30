@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
         info.addView(text(dayOpen?"Satışları qeyd edə bilərsiniz":"Satış yazmaq üçün əvvəlcə günü açın",13,0xffe0edf5,false));
         day.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         Button toggle=button(dayOpen?"Günü bağla":"Günü aç",true);day.addView(toggle);
-        toggle.setOnClickListener(v->{dayOpen=!dayOpen;prefs.edit().putBoolean("day_open",dayOpen).apply();showHome();});
+        toggle.setOnClickListener(v->{if(dayOpen){EditText a=new EditText(this);a.setHint("Kassada faktiki AZN");a.setInputType(8194);new AlertDialog.Builder(this).setTitle("Günü bağla").setView(a).setNegativeButton("Ləğv et",null).setPositiveButton("Bağla",(d,w)->{try{double actual=Double.parseDouble(a.getText().toString().replace(',','.'));Cursor c=store.getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM sales WHERE created_at LIKE ?",new String[]{new SimpleDateFormat("dd.MM.yyyy",Locale.getDefault()).format(new Date())+"%"});double total=0;try{if(c.moveToFirst())total=c.getDouble(0);}finally{c.close();}ContentValues cv=new ContentValues();cv.put("day",new SimpleDateFormat("dd.MM.yyyy",Locale.getDefault()).format(new Date()));cv.put("total",total);cv.put("actual",actual);store.getWritableDatabase().insertOrThrow("closed_days",null,cv);dayOpen=false;prefs.edit().putBoolean("day_open",false).apply();showHome();}catch(Exception e){Toast.makeText(this,"Məbləği yoxlayın",0).show();}}).show();}else{dayOpen=true;prefs.edit().putBoolean("day_open",true).apply();showHome();}});
 
         String[][] menu={{"🛒 Yeni satış","☷ Satış tarixçəsi","▥ Günlük / Aylıq hesabat"},
                          {"▣ Bağlanmış günlər","☷ Xərclər","＋ Attraksion əlavə et"},
@@ -146,9 +146,58 @@ public class MainActivity extends Activity {
 
     private void menuAction(String item){
         if(item.contains("Yeni satış")){if(!dayOpen)Toast.makeText(this,"Əvvəlcə günü açın",Toast.LENGTH_SHORT).show();else openSale(0);return;}
-        if(item.contains("Satış tarixçəsi")){refreshHistory();return;}
-        new AlertDialog.Builder(this).setTitle(item).setMessage("Bu bölmə növbəti yeniləmədə əlavə ediləcək.")
-            .setPositiveButton("Bağla",null).show();
+        if(item.contains("Satış tarixçəsi")){showSales();return;}
+        if(item.contains("Günlük / Aylıq")){showReports();return;}
+        if(item.contains("Bağlanmış günlər")){showClosedDays();return;}
+        if(item.contains("Xərclər")){showExpenses();return;}
+        if(item.contains("Attraksion əlavə")){addAttraction();return;}
+        if(item.contains("Admin idarəetməsi")){adminGate();return;}
+    }
+    private void adminGate(){
+        EditText pin=new EditText(this);pin.setHint("Admin PIN");pin.setInputType(18);
+        new AlertDialog.Builder(this).setTitle("Admin təsdiqi").setView(pin).setNegativeButton("Ləğv et",null).setPositiveButton("Daxil ol",(d,w)->{
+            if(pin.getText().toString().equals(prefs.getString("pin","0969")))showAdmin();else Toast.makeText(this,"PIN yanlışdır",0).show();
+        }).show();
+    }
+    private void showAdmin(){
+        String[] a={"Attraksion qiymətləri","İşçi yarat","PIN dəyiş","Xərclər","Hesabatlar","Bağlanmış günlər"};
+        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:addWorker();break;case 2:changePin();break;case 3:showExpenses();break;case 4:showReports();break;case 5:showClosedDays();break;}}).show();
+    }
+    private void editPrices(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText[] f=new EditText[4];
+        for(int i=0;i<4;i++){f[i]=new EditText(this);f[i].setHint(names[i]);f[i].setText(""+prices[i]);f[i].setInputType(2|8192);box.addView(f[i]);}
+        new AlertDialog.Builder(this).setTitle("Qiymətləri dəyiş").setView(box).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{try{for(int i=0;i<4;i++){int v=Integer.parseInt(f[i].getText().toString());if(v<1)throw new Exception();prices[i]=v;prefs.edit().putInt("price_"+i,v).apply();}showHome();}catch(Exception e){Toast.makeText(this,"Qiymətləri yoxlayın",0).show();}}).show();
+    }
+    private void addWorker(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText n=new EditText(this);n.setHint("Ad, soyad");box.addView(n);EditText l=new EditText(this);l.setHint("Login");box.addView(l);EditText p=new EditText(this);p.setHint("PIN");p.setInputType(18);box.addView(p);
+        new AlertDialog.Builder(this).setTitle("İşçi qeydiyyatı").setView(box).setNegativeButton("Ləğv et",null).setPositiveButton("Yarat",(d,w)->{if(n.length()==0||l.length()==0||p.length()==0){Toast.makeText(this,"Bütün xanaları doldurun",0).show();return;}ContentValues v=new ContentValues();v.put("name",n.getText().toString());v.put("login",l.getText().toString());v.put("pin",p.getText().toString());try{store.getWritableDatabase().insertOrThrow("workers",null,v);Toast.makeText(this,"İşçi yaradıldı",0).show();}catch(Exception e){Toast.makeText(this,"Login təkrarlanır",0).show();}}).show();
+    }
+    private void changePin(){
+        EditText p=new EditText(this);p.setHint("Yeni PIN (4+ rəqəm)");p.setInputType(18);
+        new AlertDialog.Builder(this).setTitle("PIN dəyiş").setView(p).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{String v=p.getText().toString();if(v.length()<4)Toast.makeText(this,"PIN qısadır",0).show();else{prefs.edit().putString("pin",v).apply();Toast.makeText(this,"PIN dəyişdirildi",0).show();}}).show();
+    }
+    private void showExpenses(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText a=new EditText(this);a.setHint("Məbləğ AZN");a.setInputType(8194);box.addView(a);EditText note=new EditText(this);note.setHint("Xərcin izahı");box.addView(note);
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT amount,note,created_at FROM expenses ORDER BY id DESC LIMIT 15",null);try{while(c.moveToNext())box.addView(text(c.getDouble(0)+" AZN · "+c.getString(1)+" · "+c.getString(2),13,0xff173b55,false));}finally{c.close();}
+        new AlertDialog.Builder(this).setTitle("Xərclər").setView(box).setNegativeButton("Bağla",null).setPositiveButton("Xərc əlavə et",(d,w)->{try{double v=Double.parseDouble(a.getText().toString().replace(',','.'));if(v<=0)throw new Exception();ContentValues cv=new ContentValues();cv.put("amount",v);cv.put("note",note.getText().toString());cv.put("created_at",stamp());store.getWritableDatabase().insertOrThrow("expenses",null,cv);Toast.makeText(this,"Xərc saxlandı",0).show();}catch(Exception e){Toast.makeText(this,"Məbləği yoxlayın",0).show();}}).show();
+    }
+    private String stamp(){return new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());}
+    private void showReports(){
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT COUNT(*),COALESCE(SUM(amount),0) FROM sales",null);int count=0;double total=0;try{if(c.moveToFirst()){count=c.getInt(0);total=c.getDouble(1);}}finally{c.close();}
+        Cursor e=store.getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM expenses",null);double costs=0;try{if(e.moveToFirst())costs=e.getDouble(0);}finally{e.close();}
+        new AlertDialog.Builder(this).setTitle("Hesabat").setMessage("Satış sayı: "+count+"\nSatış: "+total+" AZN\nXərclər: "+costs+" AZN\nQalıq: "+(total-costs)+" AZN").setPositiveButton("Bağla",null).show();
+    }
+    private void showClosedDays(){
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT day,total,actual FROM closed_days ORDER BY id DESC",null);StringBuilder b=new StringBuilder();try{while(c.moveToNext())b.append(c.getString(0)+" · satış "+c.getDouble(1)+" · faktiki "+c.getDouble(2)+" AZN\n");}finally{c.close();}
+        new AlertDialog.Builder(this).setTitle("Bağlanmış günlər").setMessage(b.length()==0?"Arxiv boşdur":b.toString()).setPositiveButton("Bağla",null).show();
+    }
+    private void addAttraction(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText n=new EditText(this);n.setHint("Attraksion adı");box.addView(n);EditText p=new EditText(this);p.setHint("Qiymət");p.setInputType(2);box.addView(p);
+        new AlertDialog.Builder(this).setTitle("Attraksion əlavə et").setView(box).setNegativeButton("Ləğv et",null).setPositiveButton("Əlavə et",(d,w)->{try{int v=Integer.parseInt(p.getText().toString());if(n.length()==0||v<1)throw new Exception();ContentValues cv=new ContentValues();cv.put("name",n.getText().toString());cv.put("price",v);store.getWritableDatabase().insertOrThrow("attractions",null,cv);Toast.makeText(this,"Attraksion saxlandı",0).show();}catch(Exception e){Toast.makeText(this,"Məlumatları yoxlayın",0).show();}}).show();
+    }
+    private void showSales(){
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT attraction,amount,created_at FROM sales ORDER BY id DESC LIMIT 100",null);StringBuilder b=new StringBuilder();try{while(c.moveToNext())b.append(c.getString(0)+" — "+c.getDouble(1)+" AZN\n"+c.getString(2)+"\n");}finally{c.close();}
+        new AlertDialog.Builder(this).setTitle("Satış tarixçəsi").setMessage(b.length()==0?"Satış yoxdur":b.toString()).setPositiveButton("Bağla",null).show();
     }
     private void openSale(int index){
         if(!dayOpen){Toast.makeText(this,"Əvvəlcə günü açın",Toast.LENGTH_SHORT).show();return;}
@@ -178,12 +227,14 @@ public class MainActivity extends Activity {
         finally{if(cur!=null)cur.close();}
     }
     private static class Store extends SQLiteOpenHelper{
-        Store(Context c){super(c,"deniz_local.db",null,2);}
-        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT)");}
+        Store(Context c){super(c,"deniz_local.db",null,3);}
+        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT)");createExtra(db);}
+        private void createExtra(SQLiteDatabase db){db.execSQL("CREATE TABLE IF NOT EXISTS workers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,login TEXT NOT NULL UNIQUE,pin TEXT NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY AUTOINCREMENT,amount REAL NOT NULL,note TEXT,created_at TEXT NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS closed_days(id INTEGER PRIMARY KEY AUTOINCREMENT,day TEXT NOT NULL,total REAL NOT NULL,actual REAL NOT NULL)");db.execSQL("CREATE TABLE IF NOT EXISTS attractions(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,price REAL NOT NULL)");}
         public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){
             if(oldVersion<2)db.execSQL("ALTER TABLE sales RENAME TO sales_old");
             db.execSQL("CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount REAL NOT NULL, created_at TEXT NOT NULL, note TEXT)");
             if(oldVersion<2){db.execSQL("INSERT INTO sales(id,attraction,amount,created_at,note) SELECT id,attraction,amount,created_at,note FROM sales_old");db.execSQL("DROP TABLE sales_old");}
+            createExtra(db);
         }
     }
 }
