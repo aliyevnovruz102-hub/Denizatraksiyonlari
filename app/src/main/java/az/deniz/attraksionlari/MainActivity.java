@@ -35,10 +35,9 @@ public class MainActivity extends Activity {
         store=new Store(this);
         dayOpen=prefs.getBoolean("day_open",false);
         for(int i=0;i<4;i++) prices[i]=prefs.getInt("price_"+i,defaults[i]);
-        if(!prefs.getBoolean("pin_initialized",false))
-            prefs.edit().putString("pin","6705").putBoolean("pin_initialized",true).apply();
-        if(!prefs.getBoolean("admin_pin_6705_applied",false))
-            prefs.edit().putString("pin","6705").putBoolean("admin_pin_6705_applied",true).apply();
+        if(!prefs.contains("entry_pin")) prefs.edit().putString("entry_pin","0102").apply();
+        if(!prefs.getBoolean("admin_pin_initialized",false))
+            prefs.edit().putString("admin_pin","6705").putBoolean("admin_pin_initialized",true).apply();
         showPin();
     }
 
@@ -74,7 +73,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(56));ep.setMargins(0,dp(28),0,dp(12));page.addView(pin,ep);
         Button enter=button("Daxil ol",true);page.addView(enter,new LinearLayout.LayoutParams(-1,dp(52)));
         enter.setOnClickListener(v->{
-            String saved=prefs.getString("pin","0969");
+            String saved=prefs.getString("entry_pin","0102");
             if(pin.getText().toString().equals(saved)){try{showHome();}catch(RuntimeException e){
                 new AlertDialog.Builder(this).setTitle("Əsas səhifə xətası")
                     .setMessage(e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()))
@@ -160,12 +159,12 @@ public class MainActivity extends Activity {
     private void adminGate(){
         EditText pin=new EditText(this);pin.setHint("Admin PIN");pin.setInputType(18);
         new AlertDialog.Builder(this).setTitle("Admin təsdiqi").setView(pin).setNegativeButton("Ləğv et",null).setPositiveButton("Daxil ol",(d,w)->{
-            if(pin.getText().toString().equals(prefs.getString("pin","0969")))showAdmin();else Toast.makeText(this,"PIN yanlışdır",0).show();
+            if(pin.getText().toString().equals(prefs.getString("admin_pin","6705")))showAdmin();else Toast.makeText(this,"PIN yanlışdır",0).show();
         }).show();
     }
     private void showAdmin(){
-        String[] a={"Attraksion qiymətləri","PIN dəyiş","Xərclər","Səhv xərci sil","Hesabatlar","Bağlanmış günlər","Səhv bağlanmış günü arxivdən sil"};
-        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:deleteExpense();break;case 4:showReports();break;case 5:showClosedDays();break;case 6:deleteClosedDay();break;}}).show();
+        String[] a={"Attraksion qiymətləri","Admin PIN dəyiş","Xərclər","Səhv xərci sil","Hesabatlar","Bağlanmış günlər","Səhv bağlanmış günü arxivdən sil","Səhv satışı sil"};
+        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:deleteExpense();break;case 4:showReports();break;case 5:showClosedDays();break;case 6:deleteClosedDay();break;case 7:deleteSale();break;}}).show();
     }
     private void editPrices(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText[] f=new EditText[4];
@@ -178,7 +177,7 @@ public class MainActivity extends Activity {
     }
     private void changePin(){
         EditText p=new EditText(this);p.setHint("Yeni PIN (4+ rəqəm)");p.setInputType(18);
-        new AlertDialog.Builder(this).setTitle("PIN dəyiş").setView(p).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{String v=p.getText().toString();if(v.length()<4)Toast.makeText(this,"PIN qısadır",0).show();else{prefs.edit().putString("pin",v).apply();Toast.makeText(this,"PIN dəyişdirildi",0).show();}}).show();
+        new AlertDialog.Builder(this).setTitle("PIN dəyiş").setView(p).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{String v=p.getText().toString();if(v.length()<4)Toast.makeText(this,"PIN qısadır",0).show();else{prefs.edit().putString("admin_pin",v).apply();Toast.makeText(this,"Admin PIN dəyişdirildi",0).show();}}).show();
     }
     private void showExpenses(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText a=new EditText(this);a.setHint("Məbləğ AZN");a.setInputType(8194);box.addView(a);EditText note=new EditText(this);note.setHint("Xərcin izahı");box.addView(note);
@@ -209,6 +208,21 @@ public class MainActivity extends Activity {
     private void showClosedDays(){
         Cursor c=store.getReadableDatabase().rawQuery("SELECT day,total,actual FROM closed_days ORDER BY id DESC",null);StringBuilder b=new StringBuilder();try{while(c.moveToNext())b.append(c.getString(0)+" · satış "+c.getDouble(1)+" · faktiki "+c.getDouble(2)+" AZN\n");}finally{c.close();}
         new AlertDialog.Builder(this).setTitle("Bağlanmış günlər").setMessage(b.length()==0?"Arxiv boşdur":b.toString()).setPositiveButton("Bağla",null).show();
+    }
+    private void deleteSale(){
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT id,attraction,amount,created_at FROM sales ORDER BY id DESC",null);
+        java.util.ArrayList<Long> ids=new java.util.ArrayList<>();
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        try{while(c.moveToNext()){ids.add(c.getLong(0));labels.add(c.getString(1)+" · "+c.getDouble(2)+" AZN · "+c.getString(3));}}finally{c.close();}
+        if(ids.isEmpty()){new AlertDialog.Builder(this).setTitle("Səhv satışı sil").setMessage("Satış yoxdur.").setPositiveButton("Bağla",null).show();return;}
+        new AlertDialog.Builder(this).setTitle("Silinəcək səhv satışı seçin").setItems(labels.toArray(new String[0]),(dialog,which)->{
+            long id=ids.get(which);
+            new AlertDialog.Builder(this).setTitle("Satışı silmək?")
+                .setMessage("Yalnız seçilmiş satış qeydi silinəcək. Bu əməliyyat geri qaytarılmır.")
+                .setNegativeButton("Ləğv et",null)
+                .setPositiveButton("Sil",(d,w)->{store.getWritableDatabase().delete("sales","id=?",new String[]{String.valueOf(id)});refreshHistory();Toast.makeText(this,"Səhv satış silindi",Toast.LENGTH_SHORT).show();})
+                .show();
+        }).show();
     }
     private void deleteClosedDay(){
         Cursor c=store.getReadableDatabase().rawQuery("SELECT id,day,total,actual FROM closed_days ORDER BY id DESC",null);
