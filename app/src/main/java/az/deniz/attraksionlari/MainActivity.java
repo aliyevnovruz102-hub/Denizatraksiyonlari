@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
                 symbol.setBackground(shape(0xffd9edf7,14,0));card.addView(symbol,new LinearLayout.LayoutParams(dp(52),dp(48)));
                 TextView name=text(names[k],17,0xff102f49,true);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(8);card.addView(name,np);
                 String suffix=k==0?" · nəfər":k==1?" · 1":k==2?" · sürüş":" · 15 dəqiqə";
-                TextView price=text(String.format(Locale.US,"%.2f AZN",prices[k])+suffix,14,0xff41637a,false);
+                TextView price=text(String.format(Locale.US,"%.2f AZN",(double)prices[k])+suffix,14,0xff41637a,false);
                 LinearLayout.LayoutParams pr=new LinearLayout.LayoutParams(-1,0,1);pr.topMargin=dp(4);card.addView(price,pr);
                 Button sell=button("Satış pəncərəsini aç  ›",false);sell.setTextColor(0xff075c9e);
                 card.addView(sell,new LinearLayout.LayoutParams(-1,dp(42)));
