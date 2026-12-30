@@ -164,8 +164,8 @@ public class MainActivity extends Activity {
         }).show();
     }
     private void showAdmin(){
-        String[] a={"Attraksion qiymətləri","PIN dəyiş","Xərclər","Səhv xərci sil","Hesabatlar","Bağlanmış günlər"};
-        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:deleteExpense();break;case 4:showReports();break;case 5:showClosedDays();break;}}).show();
+        String[] a={"Attraksion qiymətləri","PIN dəyiş","Xərclər","Səhv xərci sil","Hesabatlar","Bağlanmış günlər","Səhv bağlanmış günü arxivdən sil"};
+        new AlertDialog.Builder(this).setTitle("Admin paneli").setItems(a,(d,n)->{switch(n){case 0:editPrices();break;case 1:changePin();break;case 2:showExpenses();break;case 3:deleteExpense();break;case 4:showReports();break;case 5:showClosedDays();break;case 6:deleteClosedDay();break;}}).show();
     }
     private void editPrices(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText[] f=new EditText[4];
@@ -209,6 +209,21 @@ public class MainActivity extends Activity {
     private void showClosedDays(){
         Cursor c=store.getReadableDatabase().rawQuery("SELECT day,total,actual FROM closed_days ORDER BY id DESC",null);StringBuilder b=new StringBuilder();try{while(c.moveToNext())b.append(c.getString(0)+" · satış "+c.getDouble(1)+" · faktiki "+c.getDouble(2)+" AZN\n");}finally{c.close();}
         new AlertDialog.Builder(this).setTitle("Bağlanmış günlər").setMessage(b.length()==0?"Arxiv boşdur":b.toString()).setPositiveButton("Bağla",null).show();
+    }
+    private void deleteClosedDay(){
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT id,day,total,actual FROM closed_days ORDER BY id DESC",null);
+        java.util.ArrayList<Long> ids=new java.util.ArrayList<>();
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        try{while(c.moveToNext()){ids.add(c.getLong(0));labels.add(c.getString(1)+" · satış "+c.getDouble(2)+" AZN · faktiki "+c.getDouble(3)+" AZN");}}finally{c.close();}
+        if(ids.isEmpty()){new AlertDialog.Builder(this).setTitle("Arxivdən sil").setMessage("Bağlanmış gün yoxdur.").setPositiveButton("Bağla",null).show();return;}
+        new AlertDialog.Builder(this).setTitle("Silinəcək günü seçin").setItems(labels.toArray(new String[0]),(dialog,which)->{
+            long id=ids.get(which);
+            new AlertDialog.Builder(this).setTitle("Arxiv qeydini silmək?")
+                .setMessage("Yalnız seçilmiş bağlanmış gün qeydi silinəcək. Satışlar və xərclər saxlanacaq.")
+                .setNegativeButton("Ləğv et",null)
+                .setPositiveButton("Sil",(d,w)->{store.getWritableDatabase().delete("closed_days","id=?",new String[]{String.valueOf(id)});Toast.makeText(this,"Arxiv qeydi silindi",Toast.LENGTH_SHORT).show();})
+                .show();
+        }).show();
     }
     private void addAttraction(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText n=new EditText(this);n.setHint("Attraksion adı");box.addView(n);EditText p=new EditText(this);p.setHint("Qiymət");p.setInputType(2);box.addView(p);
