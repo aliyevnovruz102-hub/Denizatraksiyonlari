@@ -1,153 +1,62 @@
 package az.deniz.attraksionlari;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ContentValues;
-import android.content.SharedPreferences;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteOpenHelper;
-import android.graphics.Typeface;
+import android.app.*;
 import android.os.Bundle;
+import android.content.*;
+import android.database.*;
+import android.database.sqlite.*;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
-import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.view.*;
+import android.widget.*;
 import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+import java.util.*;
 
 public class MainActivity extends Activity {
-    private Store store;
-    private SharedPreferences prefs;
-    private LinearLayout root, cards, history;
-    private final String[] names = {"Döşəmə", "Dəniz bananı", "Hidrosikl", "Kater – 15 dəqiqə"};
-    private final int[] defaultPrices = {15, 10, 30, 100};
-    private int[] prices = new int[4];
+ private Store store; private SharedPreferences prefs;
+ private LinearLayout root, history;
+ private final String[] names={"Döşəmə","Dəniz bananı","Hidrosikl","Kater – 15 dəqiqə"};
+ private final String[] details={"15.00 AZN · nəfər","10.00 AZN · 1","30.00 AZN · sürüş","100.00 AZN · 15 dəqiqə"};
+ private final String[] icons={"🛟","🍌","🚤","🛥️"};
+ private final int[] defaults={15,10,30,100}; private int[] prices=new int[4];
+ private boolean dayOpen=false;
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        prefs = getSharedPreferences("deniz_settings", MODE_PRIVATE);
-        store = new Store(this);
-        for (int i=0;i<4;i++) prices[i] = prefs.getInt("price_"+i, defaultPrices[i]);
-        if (!prefs.getBoolean("pin_initialized", false)) {
-            prefs.edit().putString("pin", "0969").putBoolean("pin_initialized", true).apply();
-        }
-        showPinScreen(false);
-    }
-
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
-    private TextView text(String value, int size, boolean bold) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size);
-        t.setTextColor(0xff17324d); if (bold) t.setTypeface(null, Typeface.BOLD);
-        return t;
-    }
-    private void showPinScreen(boolean changing) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(24),dp(40),dp(24),dp(24));
-        box.setBackgroundColor(0xfff3f7fb);
-        TextView title=text(changing ? "PIN kodunu dəyiş" : "DENİZ ATTRAKSİONLARI",24,true);
-        box.addView(title);
-        TextView hint=text(changing ? "Əvvəlcə hazırkı PIN kodunu daxil et" : "Davam etmək üçün PIN kodunu daxil et",15,false);
-        hint.setPadding(0,dp(12),0,dp(12)); box.addView(hint);
-        EditText pin=new EditText(this); pin.setSingleLine(true); pin.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD); pin.setHint(changing?"Hazırkı PIN":"PIN kodu"); box.addView(pin);
-        if (!changing) {
-            Button enter=new Button(this); enter.setText("Daxil ol"); box.addView(enter);
-            enter.setOnClickListener(v -> {
-                if (pin.getText().toString().equals(prefs.getString("pin","0969"))) buildScreen();
-                else Toast.makeText(this,"PIN kodu yanlışdır",Toast.LENGTH_SHORT).show();
-            });
-        } else {
-            Button next=new Button(this); next.setText("Davam et"); box.addView(next);
-            next.setOnClickListener(v -> {
-                if (!pin.getText().toString().equals(prefs.getString("pin","0969"))) {
-                    Toast.makeText(this,"Hazırkı PIN yanlışdır",Toast.LENGTH_SHORT).show(); return;
-                }
-                askNewPin();
-            });
-            Button cancel=new Button(this); cancel.setText("Geri"); box.addView(cancel);
-            cancel.setOnClickListener(v -> buildScreen());
-        }
-        setContentView(box);
-    }
-    private void askNewPin() {
-        LinearLayout form=new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL);
-        EditText first=new EditText(this); first.setSingleLine(true); first.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD); first.setHint("Yeni 4 rəqəmli PIN"); form.addView(first);
-        EditText second=new EditText(this); second.setSingleLine(true); second.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD); second.setHint("Yeni PIN-i təkrar yaz"); form.addView(second);
-        new AlertDialog.Builder(this).setTitle("Yeni PIN").setView(form).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{
-            String a=first.getText().toString(), b=second.getText().toString();
-            if(a.matches("[0-9]{4}") && a.equals(b)) {
-                prefs.edit().putString("pin",a).apply();
-                Toast.makeText(this,"PIN dəyişdirildi",Toast.LENGTH_SHORT).show(); buildScreen();
-            } else Toast.makeText(this,"Eyni 4 rəqəmli PIN-i iki dəfə daxil et",Toast.LENGTH_LONG).show();
-        }).show();
-    }
-    private void buildScreen() {
-        ScrollView scroll = new ScrollView(this);
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(20), dp(18), dp(24)); root.setBackgroundColor(0xffdce8ed);
-        scroll.addView(root); setContentView(scroll);
-        root.addView(text("DENİZ ATTRAKSİONLARI",23,true));
-        TextView sub=text("İnternetsiz satış qeydiyyatı",14,false); sub.setPadding(0,dp(5),0,dp(8)); root.addView(sub);
-        Button change=new Button(this); change.setText("PIN kodunu dəyiş"); change.setOnClickListener(v -> showPinScreen(true)); root.addView(change);
-        TextView section=text("Attraksion seçin",19,true); section.setPadding(0,dp(12),0,dp(6)); root.addView(section);
-        cards = new LinearLayout(this); cards.setOrientation(LinearLayout.VERTICAL); root.addView(cards);
-        TextView h=text("Satış tarixçəsi",19,true); h.setPadding(0,dp(22),0,dp(8)); root.addView(h);
-        history=new LinearLayout(this); history.setOrientation(LinearLayout.VERTICAL); root.addView(history);
-        refresh();
-    }
-    private void refresh() {
-        cards.removeAllViews();
-        for (int i=0;i<names.length;i++) {
-            final int index=i;
-            LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(18),dp(16),dp(18),dp(16)); card.setBackgroundColor(0xfff3f8fa);
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2); cp.bottomMargin=dp(10); cards.addView(card,cp);
-            card.addView(text(names[i],18,true));
-            TextView price=text(prices[i]>0?prices[i]+" AZN":"Qiyməti daxil edin",15,false); price.setPadding(0,dp(5),0,dp(4)); card.addView(price);
-            Button add=new Button(this); add.setText("Satış pəncərəsini aç"); add.setOnClickListener(v -> sale(index)); card.addView(add);
-            Button edit=new Button(this); edit.setText("Qiyməti dəyiş (admin)"); edit.setOnClickListener(v -> editPrice(index)); card.addView(edit);
-        }
-        history.removeAllViews();
-        Cursor c=store.db().rawQuery("SELECT attraction, amount, created_at FROM sales ORDER BY id DESC LIMIT 100",null);
-        if(!c.moveToFirst()) history.addView(text("Hələ satış qeydə alınmayıb.",14,false));
-        else do {
-            TextView row=text(c.getString(0)+" — "+c.getInt(1)+" AZN\n"+c.getString(2),14,false);
-            row.setPadding(dp(10),dp(9),dp(10),dp(9)); row.setBackgroundColor(0xffffffff);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2); rp.bottomMargin=dp(6); history.addView(row,rp);
-        } while(c.moveToNext());
-        c.close();
-    }
-    private void editPrice(int index) {
-        EditText input=new EditText(this); input.setInputType(InputType.TYPE_CLASS_NUMBER); input.setHint("Qiymət (AZN)"); input.setText(String.valueOf(prices[index]));
-        new AlertDialog.Builder(this).setTitle(names[index]+" qiyməti").setView(input).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{
-            try { int p=Integer.parseInt(input.getText().toString()); if(p<0) throw new NumberFormatException(); prices[index]=p; prefs.edit().putInt("price_"+index,p).apply(); refresh(); }
-            catch(Exception e){Toast.makeText(this,"Qiyməti düzgün daxil et",Toast.LENGTH_SHORT).show();}
-        }).show();
-    }
-    private void sale(int index) {
-        LinearLayout form=new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(8),dp(4),dp(8),0);
-        EditText amount=new EditText(this); amount.setSingleLine(true); amount.setInputType(InputType.TYPE_CLASS_NUMBER); amount.setHint("Ödəniş məbləği (AZN)"); if(prices[index]>0) amount.setText(String.valueOf(prices[index])); form.addView(amount);
-        EditText note=new EditText(this); note.setSingleLine(true); note.setHint("Qeyd (istəyə görə)"); form.addView(note);
-        new AlertDialog.Builder(this).setTitle(names[index]+" — satış").setView(form).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{
-            String raw=amount.getText().toString().trim();
-            try {
-                int value=Integer.parseInt(raw); if(value<0) throw new NumberFormatException();
-                ContentValues cv=new ContentValues(); cv.put("attraction",names[index]); cv.put("amount",value);
-                cv.put("created_at",new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date()));
-                cv.put("note",note.getText().toString()); store.db().insertOrThrow("sales",null,cv);
-                Toast.makeText(this,"Satış yadda saxlanıldı",Toast.LENGTH_SHORT).show(); refresh();
-            } catch(Exception e){Toast.makeText(this,"Məbləği düzgün daxil et",Toast.LENGTH_SHORT).show();}
-        }).show();
-    }
-    private static class Store extends SQLiteOpenHelper {
-        Store(Activity a){super(a,"deniz_local.db",null,1);}
-        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount INTEGER NOT NULL, created_at TEXT NOT NULL, note TEXT)");}
-        public void onUpgrade(SQLiteDatabase db,int oldV,int newV){}
-        SQLiteDatabase db(){return getWritableDatabase();}
-    }
+ public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(0xff24435a); getWindow().setNavigationBarColor(0xff183247);
+ prefs=getSharedPreferences("deniz_settings",0); store=new Store(this);
+ for(int i=0;i<4;i++) prices[i]=prefs.getInt("price_"+i,defaults[i]);
+ if(!prefs.getBoolean("pin_initialized",false)) prefs.edit().putString("pin","0969").putBoolean("pin_initialized",true).apply();
+ showPin();
+ }
+ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+ GradientDrawable bg(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+ TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
+ void showPin(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setGravity(Gravity.CENTER);l.setPadding(dp(28),dp(30),dp(28),dp(30));l.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff42647b,0xff102d43}));
+ TextView title=label("🌊  DENİZ ATTRAKSİONLARI",25,Color.WHITE,true);l.addView(title);EditText p=new EditText(this);p.setSingleLine(true);p.setGravity(Gravity.CENTER);p.setInputType(18);p.setHint("PIN kodu");p.setBackground(bg(Color.WHITE,14,0));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(54));ep.setMargins(0,dp(24),0,dp(12));l.addView(p,ep);
+ Button go=button("Daxil ol",true);l.addView(go);go.setOnClickListener(v->{if(p.getText().toString().equals(prefs.getString("pin","0969")))home();else Toast.makeText(this,"PIN kodu yanlışdır",0).show();});setContentView(l);}
+ Button button(String s,boolean blue){Button b=new Button(this);b.setText(s);b.setTextSize(14);b.setAllCaps(false);b.setTextColor(blue?Color.WHITE:0xff18364e);b.setBackground(bg(blue?0xff1876df:0xfff8fbfd,12,blue?0:0xffd9e4ec));return b;}
+ void home(){
+ ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(16),dp(18),dp(28));
+ root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff71899b,0xff35566d,0xff18364a,0xff536b79}));sc.addView(root);setContentView(sc);
+ LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);TextView brand=label("🌊  DENİZ ATTRAKSİONLARI",21,Color.WHITE,true);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));Button exit=button("Çıxış",false);top.addView(exit);exit.setOnClickListener(v->showPin());root.addView(top);
+ LinearLayout day=new LinearLayout(this);day.setGravity(Gravity.CENTER_VERTICAL);day.setPadding(dp(16),dp(14),dp(12),dp(14));day.setBackground(bg(0xe7193447,18,0xff668294));LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(-1,-2);dlp.setMargins(0,dp(22),0,dp(16));root.addView(day,dlp);
+ LinearLayout words=new LinearLayout(this);words.setOrientation(1);words.addView(label(dayOpen?"İş günü açıqdır":"İş günü bağlıdır",17,Color.WHITE,true));words.addView(label(dayOpen?"Satışları qeyd edə bilərsiniz":"Satış yazmaq üçün əvvəlcə günü açın",13,0xffd0dce5,false));day.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+ Button open=button(dayOpen?"Günü bağla":"Günü aç",true);day.addView(open);open.setOnClickListener(v->{dayOpen=!dayOpen;home();});
+ LinearLayout nav=new LinearLayout(this);nav.setOrientation(1);root.addView(nav);
+ String[][] navs={{"Yeni satış","Satış tarixçəsi","Günlük / Aylıq hesabat","Bağlanmış günlər","Xərclər"},{"Attraksion əlavə et","Admin idarəetməsi"}};
+ for(String[] row:navs){LinearLayout line=new LinearLayout(this);line.setOrientation(0);nav.addView(line);for(String item:row){Button b=button(item,item.equals("Yeni satış"));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(43));bp.setMargins(0,dp(3),dp(7),dp(5));line.addView(b,bp);b.setOnClickListener(v->navAction(item));}}
+ TextView heading=label("⚑  Attraksion seçin",20,Color.WHITE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,dp(14),0,dp(10));root.addView(heading,hp);
+ GridLayout grid=new GridLayout(this);grid.setColumnCount(2);root.addView(grid);
+ for(int i=0;i<4;i++){final int k=i;LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(14),dp(14),dp(14),dp(12));card.setBackground(bg(0xffedf6fa,22,0xffd9eaf2));GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=0;gp.height=dp(178);gp.columnSpec=GridLayout.spec(i%2,1f);gp.setMargins(dp(3),dp(4),dp(7),dp(8));grid.addView(card,gp);
+ TextView emoji=label(icons[i],25,0xff18364e,true);emoji.setGravity(Gravity.CENTER);emoji.setBackground(bg(0xffd8edf3,12,0));card.addView(emoji,new LinearLayout.LayoutParams(dp(48),dp(45)));
+ card.addView(label(names[i],17,0xff173b55,true));TextView price=label(String.format(Locale.US,"%.2f AZN",prices[i])+details[i].substring(details[i].indexOf("·")),13,0xff557286,false);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.topMargin=dp(5);card.addView(price,pp);
+ Button sell=button("Satış pəncərəsini aç  ↗",false);sell.setTextColor(0xff08769a);card.addView(sell,new LinearLayout.LayoutParams(-1,dp(40)));sell.setOnClickListener(v->{if(dayOpen)sale(k);else Toast.makeText(this,"Əvvəlcə günü açın",0).show();});card.setOnClickListener(v->{if(dayOpen)sale(k);else Toast.makeText(this,"Əvvəlcə günü açın",0).show();});
+ }
+ TextView hist=label("Satış tarixçəsi",19,Color.WHITE,true);LinearLayout.LayoutParams hh=new LinearLayout.LayoutParams(-1,-2);hh.setMargins(0,dp(18),0,dp(8));root.addView(hist,hh);history=new LinearLayout(this);history.setOrientation(1);root.addView(history);refreshHistory();
+ }
+ void navAction(String item){if(item.equals("Yeni satış")){if(!dayOpen)Toast.makeText(this,"Əvvəlcə günü açın",0).show();return;}if(item.equals("Satış tarixçəsi")){refreshHistory();return;}new AlertDialog.Builder(this).setTitle(item).setMessage("Bu bölmə növbəti yeniləmədə tam funksional olacaq.").setPositiveButton("Bağla",null).show();}
+ void refreshHistory(){history.removeAllViews();Cursor c=store.db().rawQuery("SELECT attraction,amount,created_at FROM sales ORDER BY id DESC LIMIT 50",null);if(!c.moveToFirst())history.addView(label("Hələ satış qeydə alınmayıb.",14,Color.WHITE,false));else do{TextView t=label(c.getString(0)+" — "+c.getInt(1)+" AZN\n"+c.getString(2),14,0xff17364d,false);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(bg(0xffedf6fa,12,0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(5);history.addView(t,lp);}while(c.moveToNext());c.close();}
+ void sale(int i){LinearLayout f=new LinearLayout(this);f.setOrientation(1);EditText a=new EditText(this);a.setInputType(2);a.setHint("Ödəniş (AZN)");a.setText(""+prices[i]);f.addView(a);EditText note=new EditText(this);note.setHint("Qeyd");f.addView(note);new AlertDialog.Builder(this).setTitle(names[i]+" — satış").setView(f).setNegativeButton("Ləğv et",null).setPositiveButton("Yadda saxla",(d,w)->{try{int amount=Integer.parseInt(a.getText().toString());ContentValues cv=new ContentValues();cv.put("attraction",names[i]);cv.put("amount",amount);cv.put("created_at",new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date()));cv.put("note",note.getText().toString());store.db().insertOrThrow("sales",null,cv);refreshHistory();}catch(Exception e){Toast.makeText(this,"Məbləği düzgün daxil edin",0).show();}}).show();}
+ static class Store extends SQLiteOpenHelper{Store(Context c){super(c,"deniz_local.db",null,1);}public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT, attraction TEXT NOT NULL, amount INTEGER NOT NULL, created_at TEXT NOT NULL, note TEXT)");}public void onUpgrade(SQLiteDatabase d,int o,int n){}SQLiteDatabase db(){return getWritableDatabase();}}
 }
